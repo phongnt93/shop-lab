@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app: {{ .Release.Name }}
+spec:
+  selector:
+    app: {{ .Release.Name }}
+  ports:
+    {{- if gt (int .Values.port) 0 }}
+    - name: http
+      port: 80
+      targetPort: http
+    {{- end }}
+    - name: metrics
+      port: {{ .Values.metricsPort }}
+      targetPort: metrics

@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-config
+  namespace: shop
+data:
+  IDENTITY_URL: http://identity:80
+  CATALOG_URL: http://catalog:80
+  ORDER_URL: http://order:80
+  INVENTORY_URL: http://inventory:80
+  PAYMENT_URL: http://payment:80
+  SHIPPING_URL: http://shipping:80
+  POSTGRES_HOST: postgres.data.svc.cluster.local
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: shop
+  POSTGRES_USER: shop
+  REDIS_URL: redis://redis.data.svc.cluster.local:6379
+  KAFKA_BROKERS: shop-kafka-kafka-bootstrap.data.svc.cluster.local:9092
+  ORDER_TOPIC: order-events
+  JWT_TTL: 1h
+  DB_SYNC: "true"
+  RATE_LIMIT_PER_MIN: "120"
+  ADMIN_EMAIL: admin@shop.local

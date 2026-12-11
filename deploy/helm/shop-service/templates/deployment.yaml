@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app: {{ .Release.Name }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+      annotations:
+        # Metrics/health port bypasses the Istio sidecar so Prometheus can
+        # scrape without mTLS and kubelet probes reach the pod directly.
+        traffic.sidecar.istio.io/excludeInboundPorts: "{{ .Values.metricsPort }}"
+    spec:
+      serviceAccountName: {{ .Release.Name }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            {{- if gt (int .Values.port) 0 }}
+            - name: http
+              containerPort: {{ .Values.port }}
+            {{- end }}
+            - name: metrics
+              containerPort: {{ .Values.metricsPort }}
+          envFrom:
+            - configMapRef:
+                name: shop-config
+            - secretRef:
+                name: shop-secrets
+          env:
+            {{- if gt (int .Values.port) 0 }}
+            - name: PORT
+              value: "{{ .Values.port }}"
+            {{- end }}
+            - name: METRICS_PORT
+              value: "{{ .Values.metricsPort }}"
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.metricsPort }}
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: {{ .Values.metricsPort }}
+            initialDelaySeconds: 5
+            periodSeconds: 10

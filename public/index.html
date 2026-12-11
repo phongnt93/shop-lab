@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>shop-lab · storefront</title>
+<link rel="icon" href="data:," />
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --text: #17181c;
+    --muted: #6b7280;
+    --line: #e4e6ea;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-weak: #eef4ff;
+    --ok-bg: #ecfdf3; --ok-fg: #15803d; --ok-line: #b7e4c7;
+    --warn-bg: #fffaeb; --warn-fg: #b45309; --warn-line: #f3d9a4;
+    --bad-bg: #fef2f2; --bad-fg: #b91c1c; --bad-line: #f3c1c1;
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101114; --panel: #17181c; --text: #e8e9ec; --muted: #9aa0aa;
+      --line: #2a2c31; --accent: #6f9bff; --accent-hover: #86acff; --accent-weak: #1b2436;
+      --ok-bg: #10261a; --ok-fg: #6ee7a0; --ok-line: #1f4d33;
+      --warn-bg: #2a2110; --warn-fg: #f5c66b; --warn-line: #4d3c17;
+      --bad-bg: #2a1414; --bad-fg: #f2a1a1; --bad-line: #4d2323;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 22px 20px 48px; }
+  header.top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 6px 0 18px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand b { font-size: 19px; letter-spacing: -0.01em; }
+  .brand span { color: var(--muted); font-size: 12.5px; }
+  .badge {
+    font-size: 11px; font-family: var(--mono); color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px;
+  }
+  .userbox { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .role {
+    font-family: var(--mono); font-size: 10.5px; text-transform: uppercase;
+    border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--muted);
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px;
+  }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  h2 { font-size: 15px; margin: 0 0 2px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+
+  label.field { display: block; margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
+  label.field input, label.field textarea {
+    display: block; width: 100%; margin-top: 4px; padding: 8px 10px;
+    font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 7px; outline: none;
+  }
+  label.field input:focus, label.field textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 62px; }
+
+  .btn {
+    font: inherit; font-size: 13px; border-radius: 7px; padding: 8px 14px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.sm { padding: 4px 9px; font-size: 12px; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .link {
+    background: none; border: 0; color: var(--accent); cursor: pointer;
+    font: inherit; font-size: 12.5px; padding: 0;
+  }
+
+  #auth-form { max-width: 420px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tabs button {
+    font: inherit; font-size: 12.5px; padding: 5px 11px; border-radius: 999px;
+    border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .tabs button.on { background: var(--accent-weak); border-color: var(--accent); color: var(--accent); }
+  .hint { font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+  .hint code { font-family: var(--mono); }
+
+  .grid-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }
+  .grid-products .empty { grid-column: 1 / -1; }
+  .product { border: 1px solid var(--line); border-radius: 9px; padding: 13px; display: flex; flex-direction: column; gap: 6px; }
+  .product h3 { margin: 0; font-size: 13.5px; }
+  .product p { margin: 0; color: var(--muted); font-size: 12px; min-height: 18px; }
+  .price { font-family: var(--mono); font-size: 13px; font-weight: 600; margin-top: auto; }
+  .empty { border: 1px dashed var(--line); border-radius: 9px; padding: 20px; color: var(--muted); font-size: 12.5px; text-align: center; }
+
+  .cart { position: sticky; top: 16px; }
+  .cart-item { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  .cart-item:last-of-type { border-bottom: 0; }
+  .qty { display: inline-flex; align-items: center; gap: 6px; }
+  .qty button {
+    width: 22px; height: 22px; padding: 0; line-height: 1;
+    border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  .cart-total { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; padding-top: 10px; }
+  .cart-total span:last-child { font-family: var(--mono); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11.5px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .pill { display: inline-block; font-family: var(--mono); font-size: 10.5px; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--line); color: var(--muted); }
+  .pill.ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-line); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-line); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad-fg); border-color: var(--bad-line); }
+
+  .detail { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .detail dl { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; margin: 0; font-size: 12.5px; }
+  .detail dt { color: var(--muted); }
+  .detail dd { margin: 0; }
+
+  #toast {
+    position: fixed; top: 16px; right: 16px; z-index: 20;
+    display: flex; flex-direction: column; gap: 8px; max-width: 340px;
+  }
+  .toast {
+    border: 1px solid var(--line); background: var(--panel); border-radius: 8px;
+    padding: 9px 12px; font-size: 12.5px; box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+  }
+  .toast.err { border-color: var(--bad-line); background: var(--bad-bg); color: var(--bad-fg); }
+  .toast.ok { border-color: var(--ok-line); background: var(--ok-bg); color: var(--ok-fg); }
+
+  .hidden { display: none !important; }
+  footer.foot { margin-top: 26px; color: var(--muted); font-size: 11.5px; text-align: center; }
+  footer.foot code { font-family: var(--mono); }
+
+  .section-gap { margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <b>shop-lab</b>
+      <span>storefront · qua api-gateway</span>
+      <span class="badge">/api → JWT verify → x-user-*</span>
+    </div>
+    <div id="userbox" class="userbox hidden">
+      <span id="user-email" class="mono"></span>
+      <span id="user-role" class="role"></span>
+      <button id="logout" class="btn sm" type="button">Đăng xuất</button>
+    </div>
+  </header>
+
+  <section id="auth-card" class="card hidden">
+    <div class="tabs">
+      <button id="tab-login" class="on" type="button">Đăng nhập</button>
+      <button id="tab-register" type="button">Đăng ký</button>
+    </div>
+    <form id="auth-form" autocomplete="on">
+      <label class="field">Email
+        <input id="auth-email" type="email" required placeholder="ban@shop.local" />
+      </label>
+      <label class="field">Mật khẩu
+        <input id="auth-password" type="password" minlength="8" required placeholder="tối thiểu 8 ký tự" />
+      </label>
+      <button class="btn primary" type="submit" id="auth-submit">Đăng nhập</button>
+      <div class="hint">Lab seed sẵn admin: <code>admin@shop.local</code> / <code>Admin@12345</code> (đổi bằng env <code>ADMIN_EMAIL</code>, <code>ADMIN_PASSWORD</code>).</div>
+    </form>
+  </section>
+
+  <div class="layout section-gap">
+    <div>
+      <section class="card">
+        <div class="row between">
+          <div>
+            <h2>Sản phẩm</h2>
+            <p class="sub">GET /api/products · public route, không cần token</p>
+          </div>
+          <button id="reload-products" class="btn sm" type="button">Làm mới</button>
+        </div>
+        <div id="products" class="grid-products"></div>
+      </section>
+
+      <section id="admin-card" class="card section-gap hidden">
+        <h2>Thêm sản phẩm</h2>
+        <p class="sub">POST /api/products · yêu cầu role <span class="mono">admin</span> trong JWT</p>
+        <form id="product-form">
+          <div class="row" style="align-items:flex-start">
+            <label class="field" style="flex:2;min-width:180px">Tên
+              <input id="p-name" required maxlength="120" />
+            </label>
+            <label class="field" style="flex:1;min-width:120px">Giá (₫)
+              <input id="p-price" type="number" min="0.01" step="0.01" required />
+            </label>
+          </div>
+          <label class="field">Mô tả
+            <input id="p-desc" maxlength="200" />
+          </label>
+          <button class="btn primary" type="submit">Tạo sản phẩm</button>
+        </form>
+      </section>
+
+      <section id="orders-card" class="card section-gap hidden">
+        <div class="row between">
+          <div>
+            <h2>Đơn của tôi</h2>
+            <p class="sub">GET /api/orders · chỉ trả đơn của user trong token</p>
+          </div>
+          <button id="reload-orders" class="btn sm" type="button">Làm mới</button>
+        </div>
+        <div id="orders"></div>
+        <div id="order-detail" class="detail hidden"></div>
+      </section>
+    </div>
+
+    <aside class="card cart">
+      <div class="row between">
+        <h2>Giỏ hàng</h2>
+        <span id="cart-count" class="pill">0</span>
+      </div>
+      <p class="sub">POST /api/orders · Saga: inventory → payment → shipping</p>
+      <div id="cart-items"></div>
+      <div class="cart-total"><span>Tạm tính</span><span id="cart-total">0 ₫</span></div>
+      <label class="field" style="margin-top:12px">Địa chỉ giao hàng
+        <textarea id="address" placeholder="Số nhà, đường, quận, thành phố" required></textarea>
+      </label>
+      <button id="place-order" class="btn primary" type="button" style="width:100%">Đặt hàng</button>
+      <div id="cart-hint" class="hint">Thêm sản phẩm từ danh mục bên trái.</div>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    UI tĩnh 1 file do chính <code>api-gateway</code> phục vụ tại <code>/</code> · mọi call đi qua <code>/api/*</code> nên token và
+    rate-limit áp dụng đúng như client thật.
+  </footer>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    token: localStorage.getItem('shoplab.token') || '',
+    me: null,
+    products: [],
+    cart: new Map(),
+    orders: [],
+    address: '',
+    authMode: 'login',
+  };
+
+  const fmt = (n) => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' ₫';
+  const dt = (iso) => new Date(iso).toLocaleString('vi-VN');
+  const shortId = (id) => String(id).slice(0, 8);
+  const money = (n) => new Intl.NumberFormat('vi-VN').format(Number(n) || 0);
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function toast(message, kind) {
+    const box = el('div', 'toast' + (kind ? ' ' + kind : ''), message);
+    $('toast').appendChild(box);
+    setTimeout(() => box.remove(), 4200);
+  }
+
+  async function api(path, options = {}) {
+    const { method = 'GET', body, auth = true } = options;
+    const headers = {};
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    if (auth && state.token) headers.authorization = 'Bearer ' + state.token;
+    let res;
+    try {
+      res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    } catch {
+      throw new Error('Không kết nối được gateway');
+    }
+    const raw = await res.text();
+    let data = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
+    if (!res.ok) {
+      if (res.status === 401 && auth && state.token) clearSession();
+      let msg = data && (data.message || data.error);
+      if (Array.isArray(msg)) msg = msg.join(' · ');
+      throw new Error(msg || 'HTTP ' + res.status);
+    }
+    return data;
+  }
+
+  function persist() {
+    if (state.token) localStorage.setItem('shoplab.token', state.token);
+    else localStorage.removeItem('shoplab.token');
+  }
+
+  function clearSession() {
+    state.token = '';
+    state.me = null;
+    state.orders = [];
+    persist();
+    renderAuth();
+    renderOrders();
+  }
+
+  function renderAuth() {
+    const logged = Boolean(state.me);
+    $('auth-card').classList.toggle('hidden', logged);
+    $('userbox').classList.toggle('hidden', !logged);
+    $('admin-card').classList.toggle('hidden', !(logged && state.me.role === 'admin'));
+    $('orders-card').classList.toggle('hidden', !logged);
+    if (logged) {
+      $('user-email').textContent = state.me.email;
+      $('user-role').textContent = state.me.role;
+    }
+    $('auth-submit').textContent = state.authMode === 'login' ? 'Đăng nhập' : 'Đăng ký';
+    $('tab-login').classList.toggle('on', state.authMode === 'login');
+    $('tab-register').classList.toggle('on', state.authMode === 'register');
+    $('auth-password').autocomplete = state.authMode === 'login' ? 'current-password' : 'new-password';
+  }
+
+  function productById(id) {
+    return state.products.find((p) => p.id === id);
+  }
+
+  function renderProducts() {
+    const host = $('products');
+    host.textContent = '';
+    if (!state.products.length) {
+      host.appendChild(el('div', 'empty', 'Chưa có sản phẩm. Đăng nhập admin để tạo sản phẩm đầu tiên.'));
+      return;
+    }
+    for (const p of state.products) {
+      const card = el('div', 'product');
+      card.appendChild(el('h3', '', p.name));
+      card.appendChild(el('p', '', p.description || ''));
+      card.appendChild(el('div', 'price', fmt(p.price)));
+      const add = el('button', 'btn sm', 'Thêm vào giỏ');
+      add.type = 'button';
+      add.addEventListener('click', () => addToCart(p.id));
+      card.appendChild(add);
+      host.appendChild(card);
+    }
+  }
+
+  function addToCart(id) {
+    state.cart.set(id, (state.cart.get(id) || 0) + 1);
+    renderCart();
+  }
+
+  function setQty(id, next) {
+    if (next <= 0) state.cart.delete(id);
+    else state.cart.set(id, next);
+    renderCart();
+  }
+
+  function cartTotal() {
+    let total = 0;
+    for (const [id, qty] of state.cart) {
+      const p = productById(id);
+      if (p) total += Number(p.price) * qty;
+    }
+    return total;
+  }
+
+  function renderCart() {
+    const host = $('cart-items');
+    host.textContent = '';
+    let count = 0;
+    for (const [id, qty] of state.cart) {
+      const p = productById(id);
+      if (!p) continue;
+      count += qty;
+      const row = el('div', 'cart-item');
+      const left = el('div');
+      left.appendChild(el('div', '', p.name));
+      const qtyBox = el('div', 'qty');
+      const minus = el('button', '', '−'); minus.type = 'button';
+      const plus = el('button', '', '+'); plus.type = 'button';
+      minus.addEventListener('click', () => setQty(id, qty - 1));
+      plus.addEventListener('click', () => setQty(id, qty + 1));
+      qtyBox.append(minus, el('span', 'mono', String(qty)), plus);
+      left.appendChild(qtyBox);
+      row.appendChild(left);
+      row.appendChild(el('span', 'mono', fmt(Number(p.price) * qty)));
+      host.appendChild(row);
+    }
+    $('cart-count').textContent = String(count);
+    $('cart-total').textContent = fmt(cartTotal());
+    $('cart-hint').textContent = count
+      ? (state.me ? 'Sẵn sàng đặt hàng.' : 'Cần đăng nhập để đặt hàng.')
+      : 'Thêm sản phẩm từ danh mục bên trái.';
+    $('place-order').disabled = count === 0;
+  }
+
+  function statusClass(status) {
+    if (status === 'CONFIRMED') return 'pill ok';
+    if (status === 'FAILED') return 'pill bad';
+    if (status === 'PENDING') return 'pill warn';
+    return 'pill';
+  }
+
+  function renderOrders() {
+    const host = $('orders');
+    host.textContent = '';
+    if (!state.me) return;
+    if (!state.orders.length) {
+      host.appendChild(el('div', 'empty', 'Chưa có đơn nào. Đặt thử một đơn từ giỏ hàng.'));
+      return;
+    }
+    const table = el('table');
+    const head = el('tr');
+    ['Mã đơn', 'Tổng', 'Trạng thái', 'Tạo lúc', ''].forEach((label) => head.appendChild(el('th', '', label)));
+    table.appendChild(head);
+    for (const order of state.orders) {
+      const tr = el('tr');
+      tr.appendChild(el('td', 'mono', shortId(order.id)));
+      tr.appendChild(el('td', 'mono', fmt(order.total)));
+      const statusCell = el('td');
+      statusCell.appendChild(el('span', statusClass(order.status), order.status));
+      tr.appendChild(statusCell);
+      tr.appendChild(el('td', '', dt(order.createdAt)));
+      const action = el('td');
+      const view = el('button', 'btn sm', 'Xem');
+      view.type = 'button';
+      view.addEventListener('click', () => showOrder(order.id));
+      action.appendChild(view);
+      tr.appendChild(action);
+      table.appendChild(tr);
+    }
+    host.appendChild(table);
+  }
+
+  function renderOrderDetail(order) {
+    const host = $('order-detail');
+    host.textContent = '';
+    host.classList.remove('hidden');
+    const title = el('div', 'row between');
+    title.appendChild(el('b', '', 'Đơn ' + shortId(order.id)));
+    title.appendChild(el('span', statusClass(order.status), order.status));
+    host.appendChild(title);
+
+    const dl = el('dl');
+    const add = (k, v, mono) => {
+      dl.appendChild(el('dt', '', k));
+      const dd = el('dd', mono ? 'mono' : '', v);
+      dl.appendChild(dd);
+    };
+    add('Tổng tiền', fmt(order.total), true);
+    add('Email', order.email || '—');
+    add('Tạo lúc', dt(order.createdAt));
+    (order.items || []).forEach((line, i) => {
+      const p = productById(line.productId);
+      add('Mặt hàng ' + (i + 1), (p ? p.name : shortId(line.productId)) + ' × ' + line.quantity + ' · ' + fmt(line.price), false);
+    });
+    host.appendChild(dl);
+  }
+
+  async function loadProducts() {
+    try {
+      const data = await api('/api/products', { auth: false });
+      state.products = Array.isArray(data) ? data : [];
+      renderProducts();
+      renderCart();
+    } catch (err) {
+      const host = $('products');
+      host.textContent = '';
+      host.appendChild(el('div', 'empty', 'Không tải được sản phẩm: ' + err.message));
+      toast(err.message, 'err');
+    }
+  }
+
+  async function loadOrders() {
+    if (!state.me) return;
+    try {
+      const data = await api('/api/orders');
+      state.orders = Array.isArray(data) ? data : [];
+      renderOrders();
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
+  async function showOrder(id) {
+    try {
+      const order = await api('/api/orders/' + id);
+      renderOrderDetail(order);
+      $('order-detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
+  async function login(email, password) {
+    const data = await api('/api/auth/login', { method: 'POST', auth: false, body: { email, password } });
+    state.token = data.accessToken;
+    state.me = { email: data.email, role: data.role, id: data.id };
+    persist();
+    renderAuth();
+    renderCart();
+    await loadOrders();
+  }
+
+  $('auth-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const email = $('auth-email').value.trim();
+    const password = $('auth-password').value;
+    const button = $('auth-submit');
+    button.disabled = true;
+    try {
+      if (state.authMode === 'register') {
+        await api('/api/auth/register', { method: 'POST', auth: false, body: { email, password } });
+        toast('Đã tạo tài khoản, đang đăng nhập…', 'ok');
+      }
+      await login(email, password);
+      toast('Xin chào ' + state.me.email, 'ok');
+      $('auth-form').reset();
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $('tab-login').addEventListener('click', () => { state.authMode = 'login'; renderAuth(); });
+  $('tab-register').addEventListener('click', () => { state.authMode = 'register'; renderAuth(); });
+  $('logout').addEventListener('click', () => { clearSession(); toast('Đã đăng xuất'); });
+
+  $('reload-products').addEventListener('click', loadProducts);
+  $('reload-orders').addEventListener('click', loadOrders);
+
+  $('product-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await api('/api/products', {
+        method: 'POST',
+        body: {
+          name: $('p-name').value.trim(),
+          price: Number($('p-price').value),
+          description: $('p-desc').value.trim(),
+        },
+      });
+      $('product-form').reset();
+      toast('Đã tạo sản phẩm', 'ok');
+      await loadProducts();
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  });
+
+  $('address').addEventListener('input', (event) => { state.address = event.target.value; });
+
+  $('place-order').addEventListener('click', async () => {
+    if (!state.me) { toast('Đăng nhập trước khi đặt hàng', 'err'); return; }
+    if (!state.cart.size) { toast('Giỏ hàng trống', 'err'); return; }
+    const address = state.address.trim();
+    if (!address) { toast('Nhập địa chỉ giao hàng', 'err'); $('address').focus(); return; }
+
+    const items = [...state.cart].map(([productId, quantity]) => ({ productId, quantity }));
+    const button = $('place-order');
+    button.disabled = true;
+    button.textContent = 'Đang đặt…';
+    try {
+      const order = await api('/api/orders', { method: 'POST', body: { items, address } });
+      state.cart.clear();
+      renderCart();
+      renderOrderDetail(order);
+      toast('Đơn đã tạo · ' + order.status, order.status === 'FAILED' ? 'err' : 'ok');
+      await loadOrders();
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      button.textContent = 'Đặt hàng';
+      button.disabled = state.cart.size === 0;
+    }
+  });
+
+  async function boot() {
+    renderAuth();
+    renderCart();
+    if (state.token) {
+      try {
+        const me = await api('/api/auth/me');
+        state.me = { email: me.email, role: me.role, id: me.id };
+        renderAuth();
+        renderCart();
+        await loadOrders();
+      } catch {
+        clearSession();
+      }
+    }
+    await loadProducts();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
